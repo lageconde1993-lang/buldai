@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BuildAI — Générateur de sites & apps</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f4f1eb;
+    --bg2: #eceae2;
+    --ink: #1a1916;
+    --ink2: #5a574f;
+    --accent: #e05b2b;
+    --accent2: #f0a05a;
+    --green: #2d8a55;
+    --border: #d4d0c4;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(26,25,22,.10);
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-head);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    flex-shrink: 0;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 1.25rem;
+    color: var(--ink);
+    text-decoration: none;
+    letter-spacing: -.5px;
+  }
+  .logo-dot {
+    width: 10px; height: 10px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); opacity:1; }
+    50% { transform: scale(1.4); opacity:.7; }
+  }
+  .header-badge {
+    font-family: var(--font-mono);
+    font-size: .72rem;
+    background: var(--ink);
+    color: var(--bg);
+    padding: 4px 10px;
+    border-radius: 99px;
+    letter-spacing: .5px;
+  }
+
+  .app-shell {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    height: calc(100vh - 61px);
+  }
+
+  .left-panel {
+    width: 400px;
+    min-width: 320px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1.5px solid var(--border);
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .panel-top {
+    padding: 28px 28px 20px;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .panel-title {
+    font-size: .7rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--ink2);
+    margin-bottom: 14px;
+  }
+
+  textarea#prompt {
+    width: 100%;
+    min-height: 120px;
+    max-height: 220px;
+    resize: vertical;
+    padding: 14px 16px;
+    font-family: var(--font-head);
+    font-size: .95rem;
+    color: var(--ink);
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    outline: none;
+    transition: border-color .2s;
+    line-height: 1.6;
+  }
+  textarea#prompt:focus { border-color: var(--accent); }
+  textarea#prompt::placeholder { color: #b0aca1; }
+
+  .examples {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    padding: 4px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 99px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--ink2);
+    transition: all .18s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); background: #fff4f0; }
+
+  .options-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  select.type-select {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--font-head);
+    font-size: .85rem;
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+    cursor: pointer;
+    transition: border-color .2s;
+  }
+  select.type-select:focus { border-color: var(--accent); }
+
+  .btn-generate {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: .9rem;
+    cursor: pointer;
+    transition: all .18s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .btn-generate:hover { background: #c84d22; transform: translateY(-1px); }
+  .btn-generate:active { transform: translateY(0); }
+  .btn-generate:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+  .history-section {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 28px;
+  }
+  .history-item {
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all .18s;
+    background: #fff;
+  }
+  .history-item:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+  .history-item.active { border-color: var(--accent); background: #fff4f0; }
+  .history-prompt {
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .history-meta {
+    font-family: var(--font-mono);
+    font-size: .68rem;
+    color: var(--ink2);
+    margin-top: 4px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .history-badge {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--bg2);
+    font-size: .65rem;
+  }
+  .history-empty {
+    font-family: var(--font-mono);
+    font-size: .8rem;
+    color: var(--ink2);
+    text-align: center;
+    padding: 40px 0;
+    opacity: .6;
+  }
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .btn-clear {
+    font-family: var(--font-mono);
+    font-size: .68rem;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    cursor: pointer;
+    color: var(--ink2);
+    transition: all .15s;
+  }
+  .btn-clear:hover { border-color: var(--accent); color: var(--accent); }
+
+  .right-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .tabs-bar {
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--bg);
+    gap: 4px;
+    flex-shrink: 0;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 14px 18px;
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: .82rem;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--ink2);
+    border-bottom: 2px solid transparent;
+    transition: all .18s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-btn:hover:not(.active) { color: var(--ink); }
+
+  .tabs-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+    padding-left: 12px;
+  }
+  .btn-action {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-family: var(--font-head);
+    font-size: .78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .btn-outline {
+    border: 1.5px solid var(--border);
+    background: none;
+    color: var(--ink2);
+  }
+  .btn-outline:hover { border-color: var(--ink); color: var(--ink); }
+  .btn-filled { border: none; background: var(--green); color: #fff; }
+  .btn-filled:hover { background: #236b41; }
+  .btn-action:disabled { opacity: .4; cursor: not-allowed; }
+
+  .tab-content {
+    flex: 1;
+    overflow: hidden;
+    display: none;
+    position: relative;
+  }
+  .tab-content.active { display: flex; flex-direction: column; }
+
+  #preview-frame {
+    flex: 1;
+    border: none;
+    background: #fff;
+    display: block;
+    width: 100%;
+  }
+
+  .code-editor-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .code-toolbar {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px;
+    background: var(--bg2);
+    border-bottom: 1.5px solid var(--border);
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .code-lang {
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    color: var(--ink2);
+    background: var(--border);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .btn-copy {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: none;
+    cursor: pointer;
+    color: var(--ink2);
+    transition: all .15s;
+  }
+  .btn-copy:hover { border-color: var(--green); color: var(--green); }
+  .btn-copy.copied { border-color: var(--green); color: var(--green); background: #e8f5ee; }
+
+  #code-editor {
+    flex: 1;
+    width: 100%;
+    padding: 20px;
+    font-family: var(--font-mono);
+    font-size: .82rem;
+    line-height: 1.8;
+    color: var(--ink);
+    background: #fefefe;
+    border: none;
+    outline: none;
+    resize: none;
+    overflow-y: auto;
+    tab-size: 2;
+  }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 40px;
+    text-align: center;
+  }
+  .empty-icon {
+    width: 72px;
+    height: 72px;
+    background: var(--bg2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+  }
+  .empty-title { font-size: 1.2rem; font-weight: 700; color: var(--ink); }
+  .empty-sub {
+    font-family: var(--font-mono);
+    font-size: .8rem;
+    color: var(--ink2);
+    max-width: 320px;
+    line-height: 1.6;
+  }
+
+  .loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(244,241,235,.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    z-index: 10;
+    backdrop-filter: blur(4px);
+  }
+  .loading-overlay.hidden { display: none; }
+  .spinner {
+    width: 44px;
+    height: 44px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-family: var(--font-mono); font-size: .85rem; color: var(--ink2); }
+  .loading-dots::after {
+    content: '';
+    animation: dots 1.4s steps(4, end) infinite;
+  }
+  @keyframes dots {
+    0%   { content: ''; }
+    25%  { content: '.'; }
+    50%  { content: '..'; }
+    75%  { content: '...'; }
+  }
+
+  /* ── Bannière clé API ── */
+  .api-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    background: #fff8e6;
+    border-bottom: 1.5px solid #f0d080;
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    color: #7a5c00;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .api-banner input {
+    flex: 1;
+    min-width: 160px;
+    padding: 6px 10px;
+    border: 1.5px solid #f0d080;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    outline: none;
+    background: #fff;
+  }
+  .api-banner input:focus { border-color: var(--accent); }
+  .btn-save-key {
+    padding: 6px 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: .73rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-save-key:hover { background: #c84d22; }
+  .key-status { font-size: .72rem; }
+  .key-ok { color: var(--green); }
+  .key-missing { color: #c0392b; }
+
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-family: var(--font-mono);
+    font-size: .82rem;
+    color: #fff;
+    background: var(--ink);
+    box-shadow: var(--shadow);
+    z-index: 9999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all .3s cubic-bezier(.34,1.56,.64,1);
+    max-width: 320px;
+    word-break: break-word;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { background: var(--green); }
+  #toast.error { background: #c0392b; }
+
+  @media (max-width: 768px) {
+    .app-shell { flex-direction: column; height: auto; min-height: calc(100vh - 61px); }
+    .left-panel { width: 100%; border-right: none; border-bottom: 1.5px solid var(--border); }
+    .history-section { max-height: 220px; }
+    header { padding: 14px 18px; }
+    .panel-top { padding: 18px; }
+    .history-section { padding: 14px 18px; }
+    .tabs-bar { padding: 0 12px; }
+    .tab-btn { padding: 12px 10px; font-size: .78rem; }
+    .tabs-actions { gap: 5px; }
+    .btn-action { padding: 6px 10px; font-size: .72rem; }
+    #code-editor { font-size: .75rem; }
+    #toast { right: 16px; bottom: 16px; }
+    .api-banner { flex-direction: column; align-items: stretch; }
+  }
+  @media (max-width: 480px) {
+    .header-badge { display: none; }
+    .options-row { flex-direction: column; align-items: stretch; }
+    .btn-generate { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <span class="logo-dot"></span>
+    BuildAI
+  </a>
+  <span class="header-badge">v2.0 · Netlify Ready</span>
+</header>
+
+<!-- Bannière clé API -->
+<div class="api-banner" id="api-banner">
+  <span>🔑 Clé API Anthropic :</span>
+  <input type="password" id="api-key-input" placeholder="sk-ant-..." autocomplete="off">
+  <button class="btn-save-key" onclick="saveKey()">Enregistrer</button>
+  <span class="key-status" id="key-status"></span>
+</div>
+
+<div class="app-shell">
+
+  <aside class="left-panel">
+    <div class="panel-top">
+      <p class="panel-title">Décrire votre projet</p>
+      <textarea id="prompt" placeholder="Ex : Une landing page moderne pour une agence créative avec un hero animé, section services et formulaire de contact…" rows="5"></textarea>
+      <div class="examples">
+        <button class="chip" onclick="setExample('Portfolio minimaliste pour un photographe')">📷 Portfolio photo</button>
+        <button class="chip" onclick="setExample('Dashboard de statistiques avec graphiques et tableaux')">📊 Dashboard</button>
+        <button class="chip" onclick="setExample('Application todo list avec catégories et priorités')">✅ Todo App</button>
+        <button class="chip" onclick="setExample('Landing page SaaS avec pricing et FAQ')">🚀 Landing SaaS</button>
+        <button class="chip" onclick="setExample('Blog moderne avec articles et sidebar')">📝 Blog</button>
+        <button class="chip" onclick="setExample('Calculatrice élégante avec historique')">🔢 Calculatrice</button>
+      </div>
+      <div class="options-row">
+        <select id="project-type" class="type-select">
+          <option value="site web">🌐 Site Web</option>
+          <option value="application web">⚡ Application Web</option>
+          <option value="landing page">🚀 Landing Page</option>
+          <option value="dashboard">📊 Dashboard</option>
+          <option value="formulaire">📋 Formulaire</option>
+          <option value="composant UI">🧩 Composant UI</option>
+        </select>
+        <button id="btn-gen" class="btn-generate" onclick="generateProject()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 3l14 9-14 9V3z"/></svg>
+          Générer
+        </button>
+      </div>
+    </div>
+    <div class="history-section">
+      <div class="history-header">
+        <span class="panel-title" style="margin:0">Historique</span>
+        <button class="btn-clear" onclick="clearHistory()">Tout effacer</button>
+      </div>
+      <div id="history-list">
+        <p class="history-empty">Aucun projet généré</p>
+      </div>
+    </div>
+  </aside>
+
+  <main class="right-panel">
+    <div class="tabs-bar">
+      <button class="tab-btn active" onclick="switchTab('preview', this)">👁 Aperçu</button>
+      <button class="tab-btn" onclick="switchTab('code', this)">💻 Code HTML</button>
+      <div class="tabs-actions">
+        <button id="btn-refresh" class="btn-action btn-outline" onclick="refreshPreview()" disabled>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+          Actualiser
+        </button>
+        <button id="btn-download" class="btn-action btn-outline" onclick="downloadHTML()" disabled>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Exporter
+        </button>
+        <button class="btn-action btn-filled" onclick="newProject()">+ Nouveau</button>
+      </div>
+    </div>
+
+    <div id="tab-preview" class="tab-content active">
+      <div class="loading-overlay hidden" id="loading">
+        <div class="spinner"></div>
+        <span class="loading-text">Génération en cours<span class="loading-dots"></span></span>
+      </div>
+      <div id="empty-preview" class="empty-state">
+        <div class="empty-icon">🏗️</div>
+        <p class="empty-title">Prêt à construire</p>
+        <p class="empty-sub">Entrez votre clé API, décrivez votre projet et appuyez sur <strong>Générer</strong>.</p>
+      </div>
+      <iframe id="preview-frame" style="display:none;" title="Aperçu" sandbox="allow-scripts allow-same-origin"></iframe>
+    </div>
+
+    <div id="tab-code" class="tab-content">
+      <div class="code-editor-wrap">
+        <div class="code-toolbar">
+          <span class="code-lang">HTML / CSS / JS</span>
+          <button class="btn-copy" id="btn-copy-code" onclick="copyCode()">Copier le code</button>
+        </div>
+        <textarea id="code-editor" spellcheck="false" placeholder="Le code généré apparaîtra ici…" oninput="currentCode = this.value"></textarea>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  /* ─── STATE ─── */
+  let history = JSON.parse(localStorage.getItem('buildai_history') || '[]');
+  let currentCode = '';
+  let currentIndex = -1;
+  let apiKey = localStorage.getItem('buildai_apikey') || '';
+
+  /* ─── INIT ─── */
+  renderHistory();
+  updateKeyStatus();
+
+  document.getElementById('prompt').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); generateProject(); }
+  });
+
+  /* ─── API KEY ─── */
+  function saveKey() {
+    const val = document.getElementById('api-key-input').value.trim();
+    if (!val.startsWith('sk-ant-')) {
+      showToast('Clé invalide. Elle doit commencer par sk-ant-', 'error');
+      return;
+    }
+    apiKey = val;
+    localStorage.setItem('buildai_apikey', apiKey);
+    document.getElementById('api-key-input').value = '';
+    updateKeyStatus();
+    showToast('Clé API enregistrée ✓', 'success');
+  }
+
+  function updateKeyStatus() {
+    const el = document.getElementById('key-status');
+    if (apiKey) {
+      el.className = 'key-status key-ok';
+      el.textContent = '✓ Clé configurée (' + apiKey.slice(0,12) + '...)';
+    } else {
+      el.className = 'key-status key-missing';
+      el.textContent = '⚠ Aucune clé — la génération ne fonctionnera pas';
+    }
+  }
+
+  /* ─── EXAMPLES ─── */
+  function setExample(text) {
+    document.getElementById('prompt').value = text;
+    document.getElementById('prompt').focus();
+  }
+
+  /* ─── TABS ─── */
+  function switchTab(name, el) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('tab-' + name).classList.add('active');
+  }
+
+  /* ─── GENERATE ─── */
+  async function generateProject() {
+    const prompt = document.getElementById('prompt').value.trim();
+    if (!prompt) { showToast('Décrivez votre projet d\'abord.', 'error'); return; }
+    if (!apiKey) { showToast('Ajoutez votre clé API Anthropic d\'abord.', 'error'); return; }
+
+    const type = document.getElementById('project-type').value;
+    const btn = document.getElementById('btn-gen');
+    const loading = document.getElementById('loading');
+
+    btn.disabled = true;
+    loading.classList.remove('hidden');
+    hidePreview();
+
+    const systemPrompt = `Tu es un expert développeur frontend. Tu génères du code HTML/CSS/JS complet, autonome et fonctionnel dans un seul fichier.
+
+RÈGLES :
+1. Réponds UNIQUEMENT avec le code HTML complet (<!DOCTYPE html>.....</html>). Rien avant, rien après.
+2. 100% autonome, sans CDN externe sauf Google Fonts si besoin.
+3. Design professionnel, moderne, responsive.
+4. Textes en français. Données d'exemple réalistes.
+5. Aucun débordement de texte. Tous les boutons fonctionnent.
+6. CSS variables pour les couleurs. Micro-animations CSS légères.`;
+
+    const userMsg = `Génère un(e) ${type} pour : "${prompt}". Interface élégante, fonctionnalités interactives si pertinent, contenu d'exemple réaliste.`;
+
+    try {
+      // Appel via le proxy Netlify Function (évite les CORS)
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 4096,
+          system: systemPrompt,
+          // On passe la clé dans le body pour que la fonction la récupère
+          _apiKey: apiKey,
+          messages: [{ role: 'user', content: userMsg }]
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error?.message || `Erreur ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+
+      const raw = data.content?.map(b => b.text || '').join('') || '';
+      const code = extractHTML(raw);
+      if (!code) throw new Error('Aucun HTML valide reçu.');
+
+      currentCode = code;
+      document.getElementById('code-editor').value = code;
+      renderPreview(code);
+      enableActions();
+
+      const entry = {
+        id: Date.now(),
+        prompt,
+        type,
+        code,
+        date: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+      };
+      history.unshift(entry);
+      if (history.length > 12) history = history.slice(0, 12);
+      localStorage.setItem('buildai_history', JSON.stringify(history));
+      currentIndex = 0;
+      renderHistory();
+      showToast('Projet généré avec succès !', 'success');
+
+    } catch (err) {
+      console.error(err);
+      showToast('Erreur : ' + err.message, 'error');
+      showEmpty();
+    } finally {
+      btn.disabled = false;
+      loading.classList.add('hidden');
+    }
+  }
+
+  /* ─── HELPERS ─── */
+  function extractHTML(raw) {
+    const m = raw.match(/<!DOCTYPE[\s\S]*<\/html>/i);
+    if (m) return m[0].trim();
+    const m2 = raw.match(/<html[\s\S]*<\/html>/i);
+    if (m2) return m2[0].trim();
+    if (raw.includes('<body') || raw.includes('<div') || raw.includes('<style')) {
+      return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>${raw}</body></html>`;
+    }
+    return null;
+  }
+
+  function renderPreview(code) {
+    const frame = document.getElementById('preview-frame');
+    document.getElementById('empty-preview').style.display = 'none';
+    frame.style.display = 'block';
+    frame.srcdoc = code;
+  }
+  function hidePreview() {
+    document.getElementById('preview-frame').style.display = 'none';
+    document.getElementById('empty-preview').style.display = 'none';
+  }
+  function showEmpty() {
+    document.getElementById('preview-frame').style.display = 'none';
+    document.getElementById('empty-preview').style.display = 'flex';
+  }
+  function enableActions() {
+    ['btn-refresh','btn-download'].forEach(id => document.getElementById(id).disabled = false);
+  }
+  function refreshPreview() {
+    const code = document.getElementById('code-editor').value;
+    if (!code) return;
+    currentCode = code;
+    renderPreview(code);
+    document.querySelectorAll('.tab-btn')[0].click();
+    showToast('Aperçu actualisé', 'success');
+  }
+  function downloadHTML() {
+    const code = document.getElementById('code-editor').value;
+    if (!code) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([code], { type: 'text/html' }));
+    a.download = 'buildai-project.html';
+    a.click();
+    showToast('Fichier téléchargé !', 'success');
+  }
+  function copyCode() {
+    const code = document.getElementById('code-editor').value;
+    if (!code) return;
+    navigator.clipboard.writeText(code).then(() => {
+      const btn = document.getElementById('btn-copy-code');
+      btn.textContent = '✓ Copié !';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copier le code'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+  function newProject() {
+    document.getElementById('prompt').value = '';
+    document.getElementById('code-editor').value = '';
+    currentCode = ''; currentIndex = -1;
+    document.getElementById('preview-frame').srcdoc = '';
+    document.getElementById('preview-frame').style.display = 'none';
+    document.getElementById('empty-preview').style.display = 'flex';
+    ['btn-refresh','btn-download'].forEach(id => document.getElementById(id).disabled = true);
+    document.querySelectorAll('.history-item').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn')[0].click();
+    document.getElementById('prompt').focus();
+  }
+
+  /* ─── HISTORY ─── */
+  function renderHistory() {
+    const list = document.getElementById('history-list');
+    if (!history.length) { list.innerHTML = '<p class="history-empty">Aucun projet généré</p>'; return; }
+    list.innerHTML = history.map((item, i) => `
+      <div class="history-item ${i === currentIndex ? 'active' : ''}" onclick="loadHistory(${i})">
+        <div class="history-prompt">${escapeHtml(item.prompt)}</div>
+        <div class="history-meta">
+          <span>${item.date}</span>
+          <span class="history-badge">${item.type}</span>
+        </div>
+      </div>`).join('');
+  }
+  function loadHistory(i) {
+    const item = history[i];
+    currentIndex = i; currentCode = item.code;
+    document.getElementById('prompt').value = item.prompt;
+    document.getElementById('code-editor').value = item.code;
+    renderPreview(item.code); enableActions(); renderHistory();
+    document.querySelectorAll('.tab-btn')[0].click();
+    showToast('Projet chargé');
+  }
+  function clearHistory() {
+    if (!history.length) return;
+    history = []; localStorage.removeItem('buildai_history');
+    renderHistory(); showToast('Historique effacé');
+  }
+
+  /* ─── TOAST ─── */
+  let toastTimer;
+  function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show' + (type ? ' ' + type : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = ''; }, 3200);
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
